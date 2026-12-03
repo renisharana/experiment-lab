@@ -3,20 +3,29 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Experiment Lab — Plan with confidence</title>
+    <title>Experiment Lab — Experiment feasibility planner</title>
     <link rel="stylesheet" href="assets/styles.css">
   </head>
   <body>
     <header>
-      <strong>◉ Experiment Lab</strong>
-      <small>PRODUCT SCIENCE / 01</small>
+      <strong><span class="mark" aria-hidden="true">∿</span> Experiment Lab</strong>
+      <a href="https://github.com/renisharana/experiment-lab">View source ↗</a>
     </header>
     <main>
-      <h1>Plan experiments with confidence.</h1>
-      <p class="muted">Turn a product hypothesis into an actionable sample size, duration and decision plan.</p>
+      <h1>Can this experiment run in time?</h1>
+      <p class="muted">Size an A/B test, set a decision window, and see which assumption changes the answer.</p>
       <div class="layout">
         <section class="panel">
-          <h2>Experiment setup</h2>
+          <h2>Experiment design</h2>
+          <label for="preset">Start from a scenario</label>
+          <select id="preset">
+            <option value="onboarding">Onboarding · activation</option>
+            <option value="feed">Discovery feed · conversion</option>
+            <option value="revenue">Checkout · revenue per user</option>
+            <option value="creator">Creator tools · low traffic</option>
+            <option value="custom" disabled>Custom design</option>
+          </select>
+          <p class="hint">Scenarios use illustrative assumptions.</p>
           <label for="name">Hypothesis / experiment name</label>
           <input id="name" value="Improve onboarding conversion" maxlength="120">
           <label for="metric">Primary metric</label>
@@ -34,6 +43,9 @@
           <input id="lift" type="number" value="10" step="any">
           <label for="traffic">Eligible unique users per day (all arms)</label>
           <input id="traffic" type="number" value="5000" step="1">
+          <label for="budget">Decision window (days)</label>
+          <input id="budget" type="number" min="1" step="1" value="14">
+          <details id="advanced"><summary>Statistical settings</summary>
           <label for="arms">Treatment variants</label>
           <input id="arms" type="number" value="1" min="1" max="20">
           <label for="alpha">Family-wise significance level (%)</label>
@@ -51,12 +63,14 @@
           <label for="cycle">Minimum observation window (days)</label>
           <input id="cycle" type="number" value="7" min="1" step="1">
           <p class="hint">Allows weekly seasonality; plan extra time for metric maturation.</p>
-          <button id="calculate" style="width:100%;margin-top:12px">Calculate experiment</button>
+          </details><button id="calculate" style="width:100%;margin-top:12px">Calculate experiment</button>
           <p id="error" class="error" role="alert"></p>
         </section>
         <div>
-          <section class="panel" aria-live="polite">
-            <h2>Recommended plan</h2>
+          <section class="panel verdict" aria-live="polite">
+            <p class="kicker">Feasibility estimate</p>
+            <h2 id="verdict">Recommended plan</h2>
+            <p id="constraint"></p>
             <div class="metrics">
               <div class="metric">
                 <span>Users per arm</span>
@@ -78,9 +92,16 @@
             </div>
           </section>
           <section class="panel">
+            <h2>Power at your deadline</h2>
+            <p class="hint">Explore how much evidence your traffic can deliver by a given day.</p>
+            <label for="horizon">Explore runtime <output id="dayLabel" for="horizon"></output></label>
+            <input id="horizon" type="range" min="1" max="60" value="14">
+            <p id="budgetPower" aria-live="polite"></p>
+          </section>
+          <section class="panel">
             <h2>Statistical power curve</h2>
             <p class="hint">Estimated probability of detecting the specified lift as sample size increases.</p>
-            <svg id="chart" viewbox="0 0 620 270" role="img" aria-label="Power versus users per arm"></svg>
+            <svg id="chart" viewBox="0 0 620 270" role="img" aria-label="Power versus users per arm"></svg>
             <div id="curveText" class="hint"></div>
           </section>
           <section class="panel">
