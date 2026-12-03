@@ -1,0 +1,41 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f7f8fa;color:#172332;font:15px/1.55 system-ui,sans-serif}
+header{background:white;border-bottom:1px solid #e2e5ea;padding:18px 5%;display:flex;justify-content:space-between;align-items:center}
+header strong{font-size:20px;letter-spacing:-.8px}
+small,.muted{color:#596778}
+main{max-width:1200px;margin:auto;padding:36px 24px}
+h1{font-size:38px;letter-spacing:-1.8px;margin:0}
+h2{font-size:19px;margin:0 0 15px}
+h3{font-size:15px;margin:0}
+p{margin:8px 0 18px}
+.layout{display:grid;grid-template-columns:340px 1fr;gap:20px}
+.panel{background:white;border:1px solid #e1e5eb;border-radius:16px;padding:24px;margin-bottom:16px}
+label{display:block;font-size:13px;font-weight:600;margin:13px 0 4px}
+input,select,button{font:inherit}
+input,select{width:100%;border:1px solid #c8d0da;border-radius:8px;padding:9px;background:white;color:#172332}
+button{cursor:pointer;border:0;border-radius:8px;padding:11px 16px;background:#173e39;color:white;font-weight:600}
+button.secondary{background:#edf3f1;color:#173e39}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #80ad9f}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.metric{padding:16px;background:#f4f7f6;border-radius:10px}
+.metric strong{display:block;font-size:29px;letter-spacing:-1px}
+.metric span{font-size:12px;color:#526461}
+.hint{font-size:12px;color:#596778;margin:5px 0}
+.error{color:#a32828}
+.status{border-left:3px solid #247c66;padding:8px 12px;background:#f2f8f5}
+svg{width:100%;height:auto;display:block}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{text-align:left;border-bottom:1px solid #e6e9ed;padding:10px 5px}
+th{color:#586577}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:800px){.layout{grid-template-columns:1fr}
+.metrics{grid-template-columns:1fr 1fr}
+h1{font-size:30px}
+}
+@media print{header,button{display:none}
+.layout{display:block}
+body{background:white}
+.panel{break-inside:avoid}
+}
