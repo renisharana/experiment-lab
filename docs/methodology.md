@@ -1,6 +1,20 @@
-# Statistical methodology
+**Design assumed.** A fixed-horizon, two-sided test. Users are independent and split equally between one control and *k* treatment arms. The test is analyzed once, at the planned end.
 
-Fixed-horizon two-sided tests, equal allocation, independent users. Binary planning uses standard two-proportion normal approximation; continuous planning uses equal variance normal approximation. For binary rates p0 and p1, pooled p=(p0+p1)/2, v0=2*p*(1-p), v1=p0*(1-p0)+p1*(1-p1). Per-arm n=ceil((z_(1-alpha/2)*sqrt(v0)+z_power*sqrt(v1))^2/(p1-p0)^2). CUPED scales both variance terms by 1-rho^2, an assumed common variance reduction, not a fitted adjustment. Bonferroni uses alpha/k for k treatment-v-control comparisons. Days=max(minimum window, ceil(total sample / daily unique eligible users)). Power curves use the corresponding normal approximation, including both tails. No causal inference from observed experiment data, sequential inference, cluster randomization, attrition, metric maturation, or actual covariate fitting. Normal approximations may be unreliable for sparse events.
+**Conversion metrics.** For a baseline rate *p₀* and target *p₁ = p₀(1 + lift)*, with pooled rate *p̄ = (p₀ + p₁)/2*:
 
-References: Deng et al. (2013), Improving the Sensitivity of Online Controlled Experiments by Utilizing Pre-Experiment Data (CUPED); standard two-sample normal-approximation power calculations and Bonferroni inequality.
+- *v₀ = 2p̄(1 − p̄)* and *v₁ = p₀(1 − p₀) + p₁(1 − p₁)*
+- Users per arm *n = ⌈(z₁₋α/₂·√v₀ + z_power·√v₁)² / (p₁ − p₀)²⌉*
 
+**Average-value metrics.** The same formula with *v₀ = v₁ = 2σ²* and an effect of *baseline × lift*.
+
+**CUPED.** Both variance terms are multiplied by *1 − ρ²*, where ρ is the assumed correlation between a user's pre-experiment and in-experiment values. This is a planning assumption, not a fitted adjustment.
+
+**Multiple arms.** With Bonferroni, each treatment-vs-control comparison uses α/*k*.
+
+**Runtime.** *Days = max(minimum run, ⌈total users ÷ eligible users per day⌉)*.
+
+**Power curve.** Achieved power at *n* users per arm, counting both tails of the test.
+
+**Not covered.** Sequential or early-stopping designs, cluster randomization, attrition, metrics that take time to mature, and fitted covariate adjustment. The normal approximation can be unreliable when expected event counts are small.
+
+*Reference:* Deng, Xu, Kohavi & Walker (2013), "Improving the Sensitivity of Online Controlled Experiments by Utilizing Pre-Experiment Data."

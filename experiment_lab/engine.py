@@ -64,21 +64,19 @@ def _validate(p: Inputs) -> None:
         raise PlanError("Metric must be binary or continuous.")
     if p.correction not in ("bonf", "none"):
         raise PlanError("Correction must be Bonferroni or none.")
-    if (
-        p.base <= 0
-        or p.lift <= 0
-        or not isinstance(p.traffic, int) or p.traffic < 1
-        or not isinstance(p.arms, int) or not 1 <= p.arms <= 20
-        or not 0.0001 <= p.alpha < 0.5
-        or not 0.5 < p.power < 0.9999
-        or not 0 <= p.rho <= 0.95
-        or not isinstance(p.cycle, int) or p.cycle < 1
-    ):
-        raise PlanError(
-            "Use positive baseline/lift, whole-number traffic/arms/window, "
-            "alpha 0.01–49.99%, power above 50% and below 99.99%, "
-            "and correlation 0–0.95."
-        )
+    checks = [
+        (p.base > 0, "Baseline must be above zero."),
+        (p.lift > 0, "Lift to detect must be above zero."),
+        (isinstance(p.traffic, int) and p.traffic >= 1, "Eligible users per day must be a whole number of at least 1."),
+        (isinstance(p.arms, int) and 1 <= p.arms <= 20, "Treatment arms must be a whole number from 1 to 20."),
+        (0.0001 <= p.alpha < 0.5, "Significance level must be between 0.01% and 49.99%."),
+        (0.5 < p.power < 0.9999, "Power must be above 50% and below 99.99%."),
+        (0 <= p.rho <= 0.95, "CUPED correlation must be between 0 and 0.95."),
+        (isinstance(p.cycle, int) and p.cycle >= 1, "Minimum run must be at least 1 day."),
+    ]
+    for ok, message in checks:
+        if not ok:
+            raise PlanError(message)
 
 
 def _terms(p: Inputs) -> _Terms:
@@ -130,18 +128,18 @@ def window_check(p: Inputs, result: Plan, window_days: int) -> tuple[str, str]:
     """Verdict and explanation for a decision window."""
     gap = result.days - window_days
     verdict = (
-        f"{gap:,} day{'s' if gap != 1 else ''} beyond your window"
-        if gap > 0 else f"Fits your {window_days:,}-day window"
+        f"{gap:,} day{'s' if gap != 1 else ''} past your deadline"
+        if gap > 0 else f"Fits your {window_days:,}-day deadline"
     )
     e = result.enrollment_days
     reason = f"Enrollment needs {e:,} day{'s' if e != 1 else ''} at your current traffic. "
     if p.cycle > window_days:
-        reason += "The minimum observation window alone exceeds your deadline."
+        reason += "The minimum run alone is longer than your deadline."
     elif gap > 0:
         reason += (f"To finish on time, enroll at least {math.ceil(result.total / window_days):,} "
                    "eligible users per day, or revisit the detectable lift.")
     elif p.cycle > e:
-        reason += f"The {p.cycle}-day observation minimum sets the runtime."
+        reason += f"The {p.cycle}-day minimum run sets the runtime."
     else:
-        reason += "Traffic sets the runtime."
+        reason += "Traffic, not the minimum run, sets the runtime."
     return verdict, reason

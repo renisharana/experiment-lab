@@ -42,7 +42,7 @@ def test_invalid_inputs_raise(bad):
 
 def test_window_check():
     r = plan(BASE)
-    assert window_check(BASE, r, 14)[0] == "Fits your 14-day window"
+    assert window_check(BASE, r, 14)[0] == "Fits your 14-day deadline"
     verdict, reason = window_check(BASE, r, 5)
-    assert verdict == "2 days beyond your window"
-    assert "exceeds your deadline" in reason
+    assert verdict == "2 days past your deadline"
+    assert "longer than your deadline" in reason
