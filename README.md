@@ -2,7 +2,9 @@
 
 Estimate how many users an A/B test needs and how long enrollment will take. Product managers and growth analysts can compare designs before committing traffic to an experiment.
 
-Built in Python with Streamlit.
+**[Open the live app](https://experiment-lab-renisha.vercel.app)**
+
+The live app in `web/` runs entirely in the browser; `web/engine.js` is a port of the Python engine, checked against it on the examples below. The original Streamlit version is `app.py`.
 
 ## Try a plan
 
@@ -37,4 +39,4 @@ The tests cover binary and continuous sample sizes, achieved power, CUPED varian
 
 ## Deployment
 
-Deploy on [Streamlit Community Cloud](https://share.streamlit.io): choose this repository, branch `main`, and main file `app.py`.
+The web app deploys on Vercel from `web/` (see `vercel.json`). To run the Streamlit version locally, use `streamlit run app.py`.

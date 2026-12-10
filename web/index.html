@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiment Lab: A/B test sample size and runtime planner</title>
+<meta name="description" content="Know how many users your A/B test needs, and how long it will run, before you commit traffic. Power, CUPED and multiple comparisons.">
+<style>
+:root{--ink:#17133A;--ink2:#3E3A63;--mute:#6B6890;--line:#E2E0F0;--soft:#F3F2FB;--card:#fff;--violet:#5B3DF5;--violet2:#7C64FF;--amber:#B45309;--amberbg:#FEF3C7;--okbg:#EDE9FF}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);background:#FAFAFF;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+a{color:var(--violet);text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--violet);outline-offset:2px;border-radius:6px}
+.top{max-width:1180px;margin:0 auto;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em}
+.logo svg{flex:none}
+.top a.gh{font-size:14px}
+.hero{max-width:1180px;margin:0 auto;padding:48px 24px 40px}
+.hero h1{margin:0;font-size:clamp(38px,5.6vw,68px);line-height:1.04;letter-spacing:-.035em;max-width:880px}
+.hero h1 span{background:linear-gradient(90deg,var(--violet),#B14DF5);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:20px 0 0;max-width:620px;font-size:clamp(17px,1.8vw,20px);line-height:1.5;color:var(--ink2)}
+.grid{max-width:1180px;margin:0 auto;padding:0 24px 40px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.panel{flex:1 1 380px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px}
+.results{flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:16px}
+fieldset{border:0;margin:0 0 20px;padding:0}
+legend{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:10px;padding:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink2)}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1px solid transparent;border-radius:12px;padding:10px 12px;min-height:44px;width:100%;transition:border-color .2s,background .2s}
+input:hover,select:hover{border-color:var(--line)}
+input:focus,select:focus{background:#fff;border-color:var(--violet);outline:none}
+.hint{font-size:12px;color:var(--mute);line-height:1.4}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;font:inherit;font-size:14px;color:var(--ink2);padding:9px;border-radius:9px;cursor:pointer;min-height:40px;transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:#fff;color:var(--violet);font-weight:600;box-shadow:0 1px 3px rgba(23,19,58,.12)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px 22px}
+.stat.hl{background:var(--ink);border-color:var(--ink);color:#fff}
+.stat small{display:block;font-size:13px;color:var(--mute)}
+.stat.hl small,.stat.hl em{color:#B9B4E0}
+.stat b{display:block;margin-top:6px;font-size:clamp(30px,3.4vw,44px);letter-spacing:-.035em;line-height:1.05;transition:color .3s}
+.stat em{display:block;margin-top:4px;font-style:normal;font-size:13px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:4px 12px;border-radius:980px;margin-bottom:10px}
+.pill.ok{background:var(--okbg);color:var(--violet)}.pill.bad{background:var(--amberbg);color:var(--amber)}
+.card p{margin:0;font-size:15px;line-height:1.55;color:var(--ink2)}
+.card h2{margin:0 0 4px;font-size:19px;letter-spacing:-.01em}
+.card .sub{margin:0 0 14px;font-size:14px;color:var(--mute)}
+.fine{font-size:13px;color:var(--mute);line-height:1.5;margin:0}
+svg.chart{display:block;width:100%;height:auto}
+svg.chart text{font-size:12px;fill:var(--mute);font-family:inherit}
+.slider{display:flex;align-items:center;gap:14px;margin-top:12px;flex-wrap:wrap}
+.slider input{flex:1 1 220px;padding:0;min-height:28px;background:none;accent-color:var(--violet)}
+.slider output{font-size:15px;color:var(--ink);min-width:280px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid #F0EFF8}
+td.n,th.n{text-align:right}
+tr.me td{font-weight:600;color:var(--violet)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;background:var(--violet);color:#fff;font:inherit;font-size:15px;font-weight:600;padding:11px 20px;border-radius:980px;cursor:pointer;min-height:44px;transition:background .2s}
+.btn:hover{background:var(--violet2)}
+.err{background:var(--amberbg);color:var(--amber);border-radius:16px;padding:16px 18px;font-size:15px}
+.method{max-width:1180px;margin:0 auto;padding:24px 24px 72px}
+.method details{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:6px 22px}
+.method summary{cursor:pointer;font-weight:600;font-size:17px;padding:16px 0;list-style:none}
+.method summary::-webkit-details-marker{display:none}
+.method summary:after{content:"+";float:right;color:var(--violet);font-weight:400;font-size:22px;line-height:1}
+.method details[open] summary:after{content:"–"}
+.method .body{padding:0 0 18px;font-size:15px;line-height:1.65;color:var(--ink2);max-width:760px}
+.method .body p{margin:0 0 12px}
+footer{max-width:1180px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:var(--mute)}
+.flash{animation:flash .5s ease}
+@keyframes flash{from{color:var(--violet2)}}
+@media (prefers-reduced-motion:reduce){.flash{animation:none}*{transition:none!important}}
+@media (max-width:560px){.stats{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+<div class="logo"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M9 3h8M10 3v7l-6 10.5A2.4 2.4 0 0 0 6 24h14a2.4 2.4 0 0 0 2-3.5L16 10V3" fill="none" stroke="#5B3DF5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.8 17h12.4" stroke="#B14DF5" stroke-width="2" stroke-linecap="round"/></svg>Experiment Lab</div>
+<a class="gh" href="https://github.com/renisharana/experiment-lab">Code on GitHub</a>
+</header>
+
+<section class="hero">
+<h1>How many users, and how many days, <span>before you start the test?</span></h1>
+<p>Plan an A/B test before you commit traffic. Set the effect you care about and the traffic you have, and see the sample size, runtime and power right away.</p>
+</section>
+
+<main class="grid">
+<form class="panel" id="f" onsubmit="return false" aria-label="Experiment inputs">
+<fieldset><legend>Scenario</legend>
+<label>Start from an example<select id="preset"></select></label>
+<label style="margin-top:12px">Experiment name<input id="name" type="text"></label>
+</fieldset>
+<fieldset><legend>Metric</legend>
+<div class="seg" role="group" aria-label="Metric type"><button type="button" data-metric="binary">Conversion rate</button><button type="button" data-metric="continuous">Average value</button></div>
+<div class="row" style="margin-top:12px"><label><span id="baseLabel">Baseline conversion (%)</span><input id="base" type="number" step="0.1" min="0"></label>
+<label>Lift to detect (%)<input id="lift" type="number" step="0.5" min="0"></label></div>
+<div class="row" id="sdRow"><label>Standard deviation<input id="sd" type="number" step="1" min="0"></label><span></span></div>
+<p class="hint">Lift is relative: a 10% lift on a 10% baseline means 10% → 11%.</p>
+</fieldset>
+<fieldset><legend>Traffic</legend>
+<div class="row"><label>Eligible users per day<input id="traffic" type="number" step="100" min="1"></label>
+<label>Treatment arms<input id="arms" type="number" step="1" min="1" max="20"></label></div>
+<div class="row"><label>Minimum run (days)<input id="cycle" type="number" step="1" min="1"></label>
+<label>Decision deadline (days)<input id="budget" type="number" step="1" min="1" max="3650"></label></div>
+<p class="hint">Run at least a full weekly cycle, even if traffic fills the sample sooner.</p>
+</fieldset>
+<fieldset style="margin:0"><legend>Statistics</legend>
+<div class="row"><label>Significance level α (%)<input id="alpha" type="number" step="0.5" min="0.01" max="49.99"></label>
+<label>Power (%)<input id="power" type="number" step="5" min="50.01" max="99.98"></label></div>
+<div class="row" style="margin:0"><label>Multiple-arm correction<select id="correction"><option value="bonf">Bonferroni</option><option value="none">None</option></select></label>
+<label>CUPED correlation ρ<input id="rho" type="number" step="0.05" min="0" max="0.95"></label></div>
+<p class="hint" style="margin-top:10px">CUPED uses each user's pre-experiment metric to cut variance by a factor of 1 − ρ².</p>
+</fieldset>
+</form>
+
+<section class="results" id="out" aria-live="polite"></section>
+</main>
+
+<section class="method"><details><summary>How it's calculated</summary><div class="body">
+<p><b>Design assumed.</b> A fixed-horizon, two-sided test. Users are independent and split equally between one control and <i>k</i> treatment arms. The test is analyzed once, at the planned end.</p>
+<p><b>Conversion metrics.</b> For a baseline rate p₀ and target p₁ = p₀(1 + lift), with pooled rate p̄ = (p₀ + p₁)/2: v₀ = 2p̄(1 − p̄) and v₁ = p₀(1 − p₀) + p₁(1 − p₁). Users per arm n = ⌈(z<sub>1−α/2</sub>·√v₀ + z<sub>power</sub>·√v₁)² / (p₁ − p₀)²⌉.</p>
+<p><b>Average-value metrics.</b> The same formula with v₀ = v₁ = 2σ² and an effect of baseline × lift.</p>
+<p><b>CUPED.</b> Both variance terms are multiplied by 1 − ρ², where ρ is the assumed correlation between a user's pre-experiment and in-experiment values. This is a planning assumption, not a fitted adjustment.</p>
+<p><b>Multiple arms.</b> With Bonferroni, each treatment-vs-control comparison uses α/<i>k</i>.</p>
+<p><b>Runtime.</b> Days = max(minimum run, ⌈total users ÷ eligible users per day⌉).</p>
+<p><b>Not covered.</b> Sequential or early-stopping designs, cluster randomization, attrition, metrics that take time to mature, and fitted covariate adjustment. The normal approximation can be unreliable when expected event counts are small.</p>
+<p><i>Reference:</i> Deng, Xu, Kohavi &amp; Walker (2013), "Improving the Sensitivity of Online Controlled Experiments by Utilizing Pre-Experiment Data."</p>
+</div></details></section>
+<footer>Built by <a href="https://github.com/renisharana">Renisha Rana</a>. Everything runs in your browser; nothing you enter is sent anywhere.</footer>
+
+<script src="engine.js"></script>
+<script>
+const E = window.Engine;
+const PRESETS = {
+  "Onboarding conversion": {name: "Improve onboarding conversion", metric: "binary", base: 10, lift: 10, traffic: 5000, cycle: 7, budget: 14, sd: 20},
+  "Feed discovery": {name: "Increase discovery-to-signup conversion", metric: "binary", base: 3.2, lift: 2, traffic: 2000000, cycle: 14, budget: 14, sd: 20},
+  "Checkout revenue": {name: "Increase checkout revenue per eligible user", metric: "continuous", base: 24, lift: 5, traffic: 3000, cycle: 7, budget: 14, sd: 45},
+  "Creator uploads": {name: "Improve first upload completion", metric: "binary", base: 8, lift: 5, traffic: 350, cycle: 7, budget: 28, sd: 20},
+};
+const RESET = {arms: 1, alpha: 5, power: 80, rho: 0, correction: "bonf"};
+const $ = id => document.getElementById(id);
+const fmt = x => Math.round(x).toLocaleString("en-US");
+let S = {}, horizon = null, last = {};
+
+$("preset").innerHTML = Object.keys(PRESETS).map(k => `<option>${k}</option>`).join("") + "<option>Custom</option>";
+function load(k) { S = {...S, ...PRESETS[k], ...RESET}; horizon = null; sync(); }
+function sync() {
+  for (const k of ["name", "base", "lift", "sd", "traffic", "arms", "cycle", "budget", "alpha", "power", "rho", "correction"]) $(k).value = S[k];
+  document.querySelectorAll("[data-metric]").forEach(b => b.setAttribute("aria-pressed", b.dataset.metric === S.metric));
+  $("baseLabel").textContent = S.metric === "binary" ? "Baseline conversion (%)" : "Baseline mean";
+  $("sdRow").style.display = S.metric === "binary" ? "none" : "";
+  render();
+}
+function inputs() {
+  return {metric: S.metric, base: +S.base, lift: +S.lift, traffic: Math.round(+S.traffic), arms: Math.round(+S.arms), alpha: +S.alpha / 100,
+    power: +S.power / 100, correction: S.correction, rho: +S.rho, cycle: Math.round(+S.cycle), sd: +S.sd};
+}
+function chart(p, r) {
+  const W = 720, H = 260, L = 44, R = 14, T = 12, B = 34, maxN = r.n * 2;
+  const x = n => L + n / maxN * (W - L - R), y = v => T + (1 - v) * (H - T - B);
+  let g = "";
+  for (const v of [0, .25, .5, .75, 1]) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#EEEDF7"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v * 100}%</text>`;
+  for (const f of [0, .5, 1, 1.5, 2]) g += `<text x="${x(r.n * f)}" y="${H - 10}" text-anchor="middle">${r.n * f >= 1e6 ? (r.n * f / 1e6).toFixed(1) + "M" : r.n * f >= 1e3 ? Math.round(r.n * f / 1e3) + "k" : Math.round(r.n * f)}</text>`;
+  let d = "";
+  for (let i = 0; i <= 120; i++) { const n = Math.max(1, maxN * i / 120); d += (i ? "L" : "M") + x(n).toFixed(1) + "," + y(E.achievedPower(p, n)).toFixed(1); }
+  g += `<path d="${d} L${x(maxN)},${y(0)} L${x(1)},${y(0)} Z" fill="url(#fill)" opacity=".5"/><path d="${d}" fill="none" stroke="#5B3DF5" stroke-width="2.5"/>`;
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(p.power)}" y2="${y(p.power)}" stroke="#B9B4E0" stroke-dasharray="4 4"/><line x1="${x(r.n)}" x2="${x(r.n)}" y1="${T}" y2="${H - B}" stroke="#B9B4E0" stroke-dasharray="4 4"/>`;
+  g += `<circle cx="${x(r.n)}" cy="${y(E.achievedPower(p, r.n))}" r="6" fill="#5B3DF5" stroke="#fff" stroke-width="2"><title>${fmt(r.n)} users per arm: ${(E.achievedPower(p, r.n) * 100).toFixed(1)}% power</title></circle>`;
+  const hn = horizon * p.traffic / (p.arms + 1);
+  if (hn >= 2 && hn <= maxN) g += `<circle cx="${x(hn)}" cy="${y(E.achievedPower(p, hn))}" r="5" fill="#fff" stroke="#B14DF5" stroke-width="2.5"/>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Power rises with users per arm; the marker shows this design"><defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7C64FF" stop-opacity=".35"/><stop offset="1" stop-color="#7C64FF" stop-opacity="0"/></linearGradient></defs>${g}</svg>`;
+}
+function stopText(p) {
+  const perArm = Math.floor(horizon * p.traffic / (p.arms + 1));
+  let m = perArm >= 2 ? `By day ${horizon}, about <b>${fmt(perArm)}</b> users per arm → <b>${Math.round(E.achievedPower(p, perArm) * 100)}%</b> power.` : `By day ${horizon}, too few users to estimate power.`;
+  if (horizon < p.cycle) m += ` That's before the ${p.cycle}-day minimum run.`;
+  return m;
+}
+function render() {
+  const p = inputs(); let r;
+  try { r = E.plan(p); } catch (e) { $("out").innerHTML = `<div class="err" role="alert">${e.message}</div>`; return; }
+  const budget = Math.max(1, Math.round(+S.budget) || 1);
+  const maxH = Math.max(60, budget, r.days);
+  if (horizon == null || horizon > maxH) horizon = budget;
+  const w = E.windowCheck(p, r, budget);
+  const after = S.base * (1 + S.lift / 100);
+  const effect = p.metric === "binary" ? `${+S.base}% → ${+after.toPrecision(3)}%` : `${+S.base} → ${+after.toPrecision(4)}`;
+  const notes = [];
+  if (p.correction === "none" && p.arms > 1) notes.push("Without a correction, the chance of at least one false positive grows with each arm.");
+  if (r.sparse) notes.push("Expected event counts are low, so the normal approximation may be unreliable.");
+  notes.push("Assumes steady daily traffic and that each user is counted once.");
+  const alt = [["This design", p], [p.rho > 0 ? "Without CUPED" : "With CUPED (ρ = 0.5)", {...p, rho: p.rho > 0 ? 0 : 0.5}], ["90% power", {...p, power: 0.9}], ["Half the lift", {...p, lift: p.lift / 2}]];
+  const rows = alt.map(([l, q], i) => { const z = E.plan(q); return `<tr class="${i ? "" : "me"}"><td>${l}</td><td class="n">${fmt(z.n)}</td><td class="n">${fmt(z.days)}</td></tr>`; }).join("");
+  const vals = {n: fmt(r.n), total: fmt(r.total), days: fmt(r.days)};
+  $("out").innerHTML = `<div class="stats">
+<div class="stat"><small>Per arm</small><b data-k="n">${vals.n}</b><em>users</em></div>
+<div class="stat"><small>Total</small><b data-k="total">${vals.total}</b><em>in ${p.arms + 1} groups</em></div>
+<div class="stat hl"><small>Runtime</small><b data-k="days">${vals.days}</b><em>days</em></div></div>
+<div class="card"><span class="pill ${w.fits ? "ok" : "bad"}">${w.verdict}</span>
+<p>${w.reason}</p><p style="margin-top:10px">If the true effect is <b>${effect}</b>, this design detects it <b>${+S.power}%</b> of the time. If there is no effect, each comparison has a <b>${+(r.alphaPerComparison * 100).toPrecision(3)}%</b> false-positive rate. Analyze once, at the planned end: stopping early because a result looks significant inflates false positives.</p></div>
+<p class="fine">${notes.join(" ")}</p>
+<div class="card"><h2>Power by sample size</h2><p class="sub">The dot is this design. Drag the slider to see what stopping early would cost.</p>
+<div id="chart">${chart(p, r)}</div>
+<div class="slider"><input type="range" id="horizon" min="1" max="${maxH}" value="${horizon}" aria-label="Stop on day"><output id="stop">${stopText(p)}</output></div></div>
+<div class="card"><h2>Compare designs</h2><p class="sub">How the plan moves if you change one thing.</p>
+<table><thead><tr><th>Design</th><th class="n">Users per arm</th><th class="n">Days</th></tr></thead><tbody>${rows}</tbody></table></div>
+<div><button class="btn" type="button" id="export">Export plan (CSV)</button></div>`;
+  document.querySelectorAll("[data-k]").forEach(el => { if (last[el.dataset.k] && last[el.dataset.k] !== vals[el.dataset.k]) el.classList.add("flash"); });
+  last = vals;
+  $("horizon").oninput = e => { horizon = +e.target.value; $("stop").innerHTML = stopText(p); $("chart").innerHTML = chart(p, r); };
+  $("export").onclick = () => {
+    let name = S.name || ""; if ("=+-@\t\r".includes(name[0])) name = "'" + name;
+    const rowsCsv = [["name", name], ...Object.entries(p), ["decision_deadline_days", budget], ["users_per_arm", r.n], ["total_users", r.total], ["runtime_days", r.days], ["alpha_per_comparison", r.alphaPerComparison]];
+    const csv = "field,value\n" + rowsCsv.map(([k, v]) => `${k},"${String(v).replace(/"/g, '""')}"`).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"})); a.download = "experiment-plan.csv"; a.click();
+  };
+}
+$("preset").onchange = e => { if (e.target.value !== "Custom") load(e.target.value); };
+$("f").addEventListener("input", e => { const k = e.target.id; if (k === "preset") return; S[k] = e.target.value; if (k !== "name") $("preset").value = "Custom"; render(); });
+document.querySelectorAll("[data-metric]").forEach(b => b.onclick = () => { S.metric = b.dataset.metric; $("preset").value = "Custom"; sync(); });
+load("Onboarding conversion");
+</script>
+</body>
+</html>
